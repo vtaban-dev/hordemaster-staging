@@ -34,6 +34,10 @@ export type WeaponClass = 'Pistol' | 'SMG' | 'Shotgun' | 'Assault Rifle' | 'Rifl
 
 const n = (s: string | undefined) => (s ? Number(s) : 0);
 /** The 2014 tables ask for millions from the fourth level on. Beyond the first few raids their prices are pressed together, in the same order. */
+/** Later levels take their time, but nothing is stretched beyond five hours. */
+const build = (t: number, level: number) => { const { times, most } = T.economy.levelTime; return Math.max(t, Math.min(t * times[level - 1], most)); };
+/** The first lessons of the lab are quick. What comes later takes hours, though never longer than a night. */
+const study = (t: number) => { const { from, times, most } = T.economy.tech.slow; return t <= from ? t : Math.max(t, Math.min(t * times, most)); };
 export const price = (p: number) => { const { from, power } = T.economy.prices; if (p <= from) return p; const x = from * (p / from) ** power, step = 10 ** (Math.floor(Math.log10(x)) - 1); return Math.round(x / step) * step; };
 const cost = (s: string | undefined) => price(n(s));
 
@@ -74,7 +78,7 @@ export const MUTANTS: Mutant[] = parseCsv(mutantsCsv).filter(r => r.race === 'Wa
   role: r.role as GuardRole, name: r.name, level: n(r.level), health: n(r.health), size: n(r.size), speed: n(r.speed),
   damage: n(r.damage_per_hit), rate: n(r.rate_of_fire_per_sec), accuracy: n(r.accuracy),
   burstDelay: n(r.burst_delay_sec), burst: n(r.burst_count), meta: n(r.meta_level_design),
-  cost: cost(r.research_cost_chemical_design), time: n(r.research_time_sec), labLevel: n(r.mutant_lab_level), blurb: r.description,
+  cost: cost(r.research_cost_chemical_design), time: study(n(r.research_time_sec)), labLevel: n(r.mutant_lab_level), blurb: r.description,
 }));
 export const mutant = (role: GuardRole, level: number) =>
   MUTANTS.find(m => m.role === role && m.level === Math.max(1, Math.min(5, level)))!;
@@ -97,7 +101,7 @@ for (const r of parseCsv(buildingsCsv)) {
   (BUILDINGS[t] ??= []).push({
     level: n(r.level), hq: n(r.needs_construction_yard_level),
     cost: { metal: cost(r.cost_metal), machinery: cost(r.cost_machinery), chemical: cost(r.cost_chemical), mineral: cost(r.cost_mineral) },
-    time: n(r.build_time_sec), perHour: n(r.production_per_hour) && T.economy.store[n(r.level) - 1] / T.economy.hours[n(r.level) - 1], capacity: n(r.production_capacity) && T.economy.store[n(r.level) - 1],
+    time: build(n(r.build_time_sec), n(r.level)), perHour: n(r.production_per_hour) && T.economy.store[n(r.level) - 1] / T.economy.hours[n(r.level) - 1], capacity: n(r.production_capacity) && T.economy.store[n(r.level) - 1],
     storage: price(n(r.storage_capacity)), weaponSlots: n(r.weapon_slots), armorSlots: n(r.armor_slots),
     guardCap: n(r.mutant_capacity_jan2015),
   });
@@ -163,7 +167,7 @@ for (const r of parseCsv(skillsCsv)) {
   if (!id) continue;
   const level = n(r.level);
   (SKILLS[id] ??= []).push({
-    level, cost: price(Math.round(n(r.research_cost_mineral_design) * T.economy.skillCostScale)), time: n(r.research_time_sec),
+    level, cost: price(Math.round(n(r.research_cost_mineral_design) * T.economy.skillCostScale)), time: study(n(r.research_time_sec)),
     duration: n(r.duration_sec) * (id === 'rage' ? T.skills.rageDurationScale : 1),
     value: id === 'heal' ? T.skills.healOverride[level - 1] : n(r.value_design),
     stamina: n(r.mana_cost), cooldown: n(r.cooldown_sec), labLevel: n(r.research_lab_level),
@@ -174,7 +178,7 @@ export interface Tech { alias: string; name: string; kind: 'weapon' | 'armor'; c
 /** The old sheets left these without a name. */
 const TECH_NAMES: Record<string, string> = { Research_9: 'Twin Feeds', Research_10: 'Heavy Barrels', Research_11: 'Smart Magazines', Research_12: 'Wide Chokes', Research_13: 'Long Range Optics', Research_14: 'Overclocked Bolts', Research_15: 'Belt Drive', Research_16: 'Black Market Blueprints', Research_F: 'Impact Gel', Research_H: 'Servo Muscles', Research_I: 'Storm Coils' };
 const techs = (csv: string, kind: 'weapon' | 'armor') => parseCsv(csv).map((r, i, all): Tech => ({
-  alias: r.alias, name: TECH_NAMES[r.alias] ?? r.tech, kind, cost: +(cost(r.research_cost_machinery) * T.economy.tech.price).toPrecision(2), time: n(r.research_time_sec),
+  alias: r.alias, name: TECH_NAMES[r.alias] ?? r.tech, kind, cost: +(cost(r.research_cost_machinery) * T.economy.tech.price).toPrecision(2), time: study(n(r.research_time_sec)),
   // the sheet spreads them over ten labs; the road ends at about the sixth
   labLevel: Math.ceil(n(r.research_lab_level) * T.economy.tech.labs), needs: i ? all[i - 1].alias : null,
 }));

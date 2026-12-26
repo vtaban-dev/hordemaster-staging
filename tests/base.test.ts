@@ -2,7 +2,7 @@ import { makeWeapon, power } from '../src/rules/loot';
 import { rng } from '../src/rules/rng';
 import { guide, learn } from '../src/ui/guide';
 import { expect, test } from 'vitest';
-import { BUILDINGS, MUTANTS, NPC_BASES, QUESTS, SKILLS, TECHS, WEAPONS, ARMORS, type BuildingType, type GuardRole, type SkillId } from '../src/rules/data';
+import { BUILDINGS, MUTANTS, NPC_BASES, QUESTS, SKILLS, T, TECHS, WEAPONS, ARMORS, type BuildingType, type GuardRole, type SkillId } from '../src/rules/data';
 import * as eco from '../src/rules/economy';
 import { PART_SLOTS } from '../src/rules/armor';
 
@@ -79,10 +79,10 @@ test('every desert has room for the whole base', () => {
 
 test('gold ends a wait, or as much of it as it can pay for', () => {
   const s = eco.newGame(0), job = (min: number) => { s.jobs.build = { kind: 'build', target: '3', label: 'x', start: 0, end: min * 60000 }; };
-  const full = (min: number) => Math.ceil(2 * min ** 0.75);
+  const full = (min: number) => Math.ceil(T.economy.goldPerMinute * min ** T.economy.goldPower);
   job(20); s.res.gold = 60;
   expect(eco.speedUp(s, 'build', 0)).toBeNull(); expect(s.res.gold).toBe(60 - full(20)); expect(eco.tick(s, 0)).toHaveLength(1);
-  s.res.gold = 20; job(180); const left = 180 - 10 ** (1 / 0.75);
+  s.res.gold = 20; job(180); const left = 180 - (20 / T.economy.goldPerMinute) ** (1 / T.economy.goldPower);
   expect(eco.speedUp(s, 'build', 0)).toBeNull(); expect(s.res.gold).toBe(0); expect(s.jobs.build!.end / 60000).toBeCloseTo(left); const end = s.jobs.build!.end;
   expect(eco.speedUp(s, 'build', 0)).toMatch(/No gold/); expect(s.jobs.build!.end).toBe(end);
 });

@@ -22,7 +22,7 @@ describe('what a raid is worth', () => {
 describe('what a base makes', () => {
   it('fills up in hours, and never past its store', () => {
     const s = newGame(0), forge = s.buildings.find(b => b.type === 'forge')!, l = BUILDINGS.forge[0]; expect(stored(forge, 0)).toBe(l.capacity); forge.since = 0; expect(stored(forge, 6e4)).toBeLessThan(l.capacity / 5); expect(stored(forge, 9e9)).toBe(l.capacity);
-    for (const x of BUILDINGS.forge.slice(2)) { const hours = x.capacity / x.perHour; expect(hours).toBeGreaterThanOrEqual(1); expect(hours).toBeLessThanOrEqual(4); }
+    for (const x of BUILDINGS.forge.slice(2)) { const hours = x.capacity / x.perHour; expect(hours).toBeGreaterThanOrEqual(1); expect(hours).toBeLessThanOrEqual(8); }
   });
   it('asks more for every level, but never several times what the one before cost', () => {
     for (const all of Object.values(BUILDINGS)) for (let i = 3; i < all.length; i++) { const now = sumOf(all[i].cost), was = sumOf(all[i - 1].cost); expect(now).toBeGreaterThan(was); if (all === BUILDINGS.hq) expect(now / was).toBeLessThan(3.5); }
@@ -35,7 +35,7 @@ describe('gold', () => {
     const b = NPC_BASES[3], pay = [0, 1, 2].map(w => winGold(baseSpec(b, false, 0, w))); expect(pay[1]).toBeGreaterThan(pay[0]); expect(pay[2]).toBeGreaterThan(pay[1]); expect(winGold(baseSpec(b, false, 0, 9))).toBe(pay[2]);
     expect(pay[0]).toBeLessThan(T.economy.market.gold['2'] / 4);
   });
-  it('makes long waits cheaper by the minute', () => { const job = (min: number) => speedUpCost({ end: min * 6e4 } as Job, 0); expect(job(1)).toBe(2); expect(job(600)).toBeLessThan(300); expect(job(600)).toBeGreaterThan(job(60)); });
+  it('makes long waits cheaper by the minute', () => { const job = (min: number) => speedUpCost({ end: min * 6e4 } as Job, 0); expect(job(1)).toBe(3); expect(job(600)).toBeLessThan(400); expect(job(600)).toBeGreaterThan(job(60)); });
   it('buys each thing on the market once a day', () => {
     const s = newGame(0); s.res.gold = 2000; expect(buyOffer(s, 7, 0)).toBeTruthy(); s.cleared[T.economy.market.after] = 1; const o = marketOf(s, 7); expect(o).toEqual(marketOf(s, 7)); expect(o.every(x => x.rarity >= 2)).toBe(true);
     const had = s.weapons.length; expect(buyOffer(s, 7, 0)).toBeNull(); expect(s.weapons.length).toBe(had + 1); expect(s.res.gold).toBe(2000 - o[0].gold); expect(buyOffer(s, 7, 0)).toMatch(/Sold/); expect(marketOf(s, 8)[0].sold).toBe(false); s.res.gold = 0; expect(buyOffer(s, 8, 1)).toBe('Not enough gold');

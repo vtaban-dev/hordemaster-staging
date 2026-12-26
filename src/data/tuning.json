@@ -4,14 +4,15 @@
     "baseStorage": 6000,
     "prices": { "from": 20000, "power": 0.6 },
     "store": [500, 2500, 7000, 18000, 40000, 80000, 140000, 220000, 320000, 450000],
-    "levelPrice": [1, 1, 0.8, 0.63, 0.42, 0.5, 0.58, 0.72, 0.92, 1],
-    "hours": [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4],
+    "levelPrice": [1, 1, 1, 0.8, 0.57, 0.7, 0.8, 0.9, 1.08, 1.17], "levelTime": { "times": [1, 1, 8, 10, 5, 3, 1.5, 1, 1, 1], "most": 90000 },
+    "hours": [0.25, 0.5, 1.25, 2, 2.6, 3.2, 3.8, 4.6, 5.4, 6],
     "rivalLoot": [1.25, 1.5, 1.75],
     "timeScale": 0.2,
-    "tech": { "price": 0.45, "labs": 0.65 },
-    "goldPower": 0.75, "goldPerMinute": 2,
+    "tech": { "slow": { "from": 600, "times": 4, "most": 144000 }, "price": 0.55, "labs": 0.65 },
+    "goldPower": 0.75, "goldPerMinute": 3,
     "market": { "after": "The Foreman", "gold": { "2": 90, "3": 180, "4": 340 }, "odds": [0.62, 0.92] },
-    "goldPerRaid": [15, 20, 25], "goldPerGoal": 10, "goldPerWave": 6,
+    "goldPerRaid": [15, 20, 25], "goldPerGoal": 10, "goldPerWave": 3, "goldRoad": [1, 1, 1, 0.5, 0.25, 0.2, 0.15],
+    "daily": { "login": [5, 5, 5, 10, 10, 10, 25], "mission": 5, "ads": 5, "adGold": 25, "adMinutes": 30, "reviveGold": 15, "restSeconds": 180, "quietRaids": 4 },
     "skillCostScale": 0.15,
     "producedRarity": 1
   },
@@ -85,6 +86,6 @@
     { "name": "Epic", "color": "#b45cff", "weight": 5.5, "bonus": 0.35, "rolls": 3 },
     { "name": "Legendary", "color": "#ff9d1e", "weight": 1.5, "bonus": 0.55, "rolls": 4 }
   ],
-  "guns": { "damagePerLevel": 0.35, "upgradeCost": 700, "upgradeMeta": 1.2, "upgradeGrowth": 1.8, "upgradeTime": 90, "timeGrowth": 1.45, "refund": 0.6 },
-  "armor": { "healthPerLevel": 0.2, "powerPerPoint": 0.1, "share": { "helmet": 0.2, "chest": 0.4, "arms": 0.15, "legs": 0.25 }, "upgradeCost": 900, "upgradeMeta": 1.5, "upgradeGrowth": 1.9, "upgradeTime": 60, "timeGrowth": 1.45, "bag": 12, "dropChance": 0.4, "dropLevel": 3 }
+  "guns": { "damagePerLevel": 0.35, "upgradeCost": 700, "upgradeMeta": 1.2, "upgradeGrowth": 1.9, "upgradeTime": 90, "timeGrowth": 2.6, "refund": 0.6 },
+  "armor": { "healthPerLevel": 0.2, "powerPerPoint": 0.1, "share": { "helmet": 0.2, "chest": 0.4, "arms": 0.15, "legs": 0.25 }, "upgradeCost": 900, "upgradeMeta": 1.5, "upgradeGrowth": 2, "upgradeTime": 60, "timeGrowth": 2.6, "bag": 12, "dropChance": 0.4, "dropLevel": 3 }
 }

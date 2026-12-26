@@ -9,7 +9,8 @@ import { gunLevel, gunUpgrade, invested, itemName, makeWeapon, MAX_GUN_LEVEL, po
 import { rivalBases, reachOf } from './raidspec';
 import { rng } from './rng';
 import { nightGold, PRIZE_WAVE, rowAfter, type NightLog } from './night';
-import { earned, goalCount } from './stars';
+import { earned, goalCount, goalGold } from './stars';
+import { type Daily } from './daily';
 
 export interface Building extends Placed { level: number; since: number; guards: Partial<Record<GuardRole, number>> }
 export type JobKind = 'build' | 'research' | 'workshop' | 'mutant';
@@ -29,6 +30,7 @@ export interface GameState {
   jobs: Partial<Record<JobKind, Job>>;
   /** What is gone from today's black market. */ market?: { day: number; sold: number[] };
   quest: number; progress: number; cleared: Record<string, number>; rivalSeed: number; /** Lessons of the first raid already learned; bases from before there were any have none. */ taught?: string[]; /** Special mutants already met, so each is introduced once. */ met?: string[]; /** A horde master on the way to the player's base. */ revenge?: NpcBase; /** The last Night Shift that counted. */ night?: NightLog; /** Goals met in the bases of the road, a bit each. */ goals?: Record<string, number>;
+  /** Today's jobs, the days in a row, and what the advertisements have paid. */ daily?: Daily;
   settings: { music: number; sfx: number; sensitivity: number; quality: 'high' | 'low'; /** Phones: pictures a second; 30 keeps it cool and saves the battery. */ frames?: 60 | 30; view?: View; /** Phones: pull the aim to the nearest mutant (on unless switched off), and shoot by itself when it is there. */ aimAssist?: boolean; autoFire?: boolean; /** Controller: how fast the stick turns the view, and whether it shakes. */ padSpeed?: number; rumble?: boolean };
 }
 
@@ -150,11 +152,12 @@ export function speedUpOffer(s: GameState, j: Job, now: number): { gold: number;
   const full = speedUpCost(j, now), gold = Math.min(full, Math.floor(s.res.gold)), ends = gold >= full;
   return { gold, ends, saves: ends ? Math.max(0, j.end - now) : Math.min(Math.max(0, j.end - now), (gold / T.economy.goldPerMinute) ** (1 / T.economy.goldPower) * 60000) };
 }
+export const NO_GOLD = 'No gold left. Quests and daily jobs bring some';
 export function speedUp(s: GameState, kind: JobKind, now: number): string | null {
   const j = s.jobs[kind];
   if (!j) return 'Nothing to speed up';
   const o = speedUpOffer(s, j, now);
-  if (!o.gold) return 'No gold left. Every raid you win brings some';
+  if (!o.gold) return NO_GOLD;
   pay(s, { gold: o.gold });
   j.start -= o.saves;
   j.end -= o.saves;
@@ -405,7 +408,7 @@ export function applyRaid(s: GameState, r: RaidResult): RaidOutcome {
   let stars: RaidOutcome['stars'], goals: RaidOutcome['goals']; const before = starsOf(s, r.name);
   if (r.win) s.cleared[r.name] = (s.cleared[r.name] ?? 0) + 1;
   if (r.win && !r.rival && at >= 0) {
-    const had = goalsOf(s, r.name), now = had | earned(r), fresh = now & ~had, all = starsOf(s, r.name); (s.goals ??= {})[r.name] = now; goals = { now, fresh }; stars = { now: all, fresh: all > before }; s.res.gold += goalCount(fresh) * T.economy.goldPerGoal;
+    const had = goalsOf(s, r.name), now = had | earned(r), fresh = now & ~had, all = starsOf(s, r.name); (s.goals ??= {})[r.name] = now; goals = { now, fresh }; stars = { now: all, fresh: all > before }; s.res.gold += goalCount(fresh) * goalGold(r.name);
     // the third star comes with a piece of armor nobody throws away
     if (stars.fresh && all === T.raid.again.loot.length) { const p = rollPart(rng(s.seed + s.nextId * 7919), s.nextId++, playerLevel(s), 2, s.techs); if (s.parts.length < partBag(s)) { s.parts.push(p); parts.push(p); } else { s.res.machinery += partScrap(p); scrapped++; } }
   }

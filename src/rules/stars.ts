@@ -1,6 +1,10 @@
-import { NPC_BASES, type NpcBase } from './data';
+import { NPC_BASES, T, type NpcBase } from './data';
 import { pace } from './pace';
+import { goldShare } from './raidspec';
 import type { RaidResult } from './economy';
+
+/** Gold for a new goal of this base. */
+export const goalGold = (name: string) => Math.max(3, Math.round(T.economy.goldPerGoal * goldShare(name, 1)));
 
 /** Every base of the road has two goals besides the stars: take it without dying, and one thing of its own. Each pays gold once. */
 export interface Aim { text: string; done: (r: RaidResult) => boolean }

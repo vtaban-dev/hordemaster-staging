@@ -11,8 +11,8 @@ import { Atlas } from './gfx/atlas';
 import { Locker } from './gfx/locker';
 import { Input } from './input';
 import { Raid } from './raid/raid';
-import { BUILDING_INFO, clock, NPC_BASES, short, type BuildingType, type GuardRole, type SkillId } from './rules/data';
-import { applyRaid, buyOffer, claimQuest, clockIn, defence, nightLeft, questOf, collect, construct, deserialize, equip, move, newGame, playerLevel, plunder, lookOf, produce, questDone, research, researchMutant, researchSkill, scrap, scrapPart, serialize, setGuards, speedUp, startUpgrade, stored, tick, upgradeGun, upgradePart, wear, type Building, type JobKind, type View } from './rules/economy';
+import { BUILDING_INFO, clock, NPC_BASES, RES, short, T, type BuildingType, type GuardRole, type SkillId } from './rules/data';
+import { applyRaid, buyOffer, claimQuest, clockIn, defence, nightLeft, questOf, collect, construct, deserialize, equip, move, newGame, playerLevel, plunder, lookOf, produce, questDone, research, researchMutant, researchSkill, scrap, scrapPart, serialize, setGuards, speedUp, startUpgrade, stored, tick, upgradeGun, upgradePart, wear, type Building, type JobKind, type RaidOutcome, type RaidResult, type View } from './rules/economy';
 import type { PartSlot } from './rules/armor';
 import { matchSpec } from './rules/match';
 import { dayName, dayOf, nightSpec, ruleOf, tonight } from './rules/night';
@@ -25,7 +25,9 @@ import { Hud } from './ui/hud';
 import { icon } from './ui/icons';
 import { touchControls } from './ui/touch';
 import { firstGuard, guide, learn, type Errand } from './ui/guide';
-import { buildingPanel, dock, matchCard, nightCard, panel, pickOf, questCard, report, rivals, settingsBody, signs, spots, topbar } from './ui/panels';
+import { ads } from './ads';
+import { adGold, adTime, checkIn, claimMission, track } from './rules/daily';
+import { buildingPanel, dailyCard, dock, matchCard, nightCard, panel, pickOf, questCard, report, rivals, settingsBody, signs, spots, topbar } from './ui/panels';
 import { Steer, type Place } from './ui/steer';
 import { inTurn, picturesLate, usePictures } from './ui/pictures';
 
@@ -50,7 +52,7 @@ let noteT = 0; const say = (text: string, bad = false, ms = 2600) => { note.text
 function draw() { inTurn(markup); }
 function markup() {
   const now = Date.now(), home = screen === 'base', bar = home && !staged(); for (const e of [top, quest, nav]) e.hidden = !bar; if (bar) { put(top, topbar(s)); put(quest, questCard(s)); put(nav, dock(s)); if (touch && base!.placing) nav.hidden = true; }
-  put(shift, home && !open && !base!.placing && chosen === null ? nightCard(s, now) + matchCard(s) : '');
+  put(shift, home && !open && !base!.placing && chosen === null ? nightCard(s, now) + matchCard(s) + dailyCard(s, now) : '');
   put(plates, home && !open ? signs(s) : '');
   const b = home && chosen !== null ? s.buildings.find(x => x.id === chosen) : null; put(side, b && !open && !base!.placing ? buildingPanel(s, b, now) : ''); hud.el.hidden = screen !== 'drive' && (screen !== 'raid' || !!raid?.ride);
   put(modal, overlay || (home && open ? panel(open, s, now, view) : '')); put(hintbar, home && base!.placing ? either(touch ? '<button class="btn gold" data-act="drop">Place here</button><button class="btn" data-act="rotate">Rotate</button><button class="btn ghost" data-act="unplace">Cancel</button>' : '<span><kbd>Click</kbd>Place</span><span><kbd>R</kbd>Rotate</span><span><kbd>Esc</kbd>Cancel</span>', `<span>${cap('ls')}Move</span><span>${cap('cross')}Place</span><span>${cap('l1')}${cap('r1')}Rotate</span><span>${cap('circle')}Cancel</span>`) : ''); if (base) base.focusX = side.hidden ? 0 : 2.6 * innerWidth / innerHeight * (0.5 - (quest.offsetLeft + quest.offsetWidth + side.offsetLeft) / 2 / innerWidth); /* the building stands in the middle of what the panels leave free */ live(); show();
@@ -84,7 +86,16 @@ function live() {
 
 /* ---------- screens ---------- */
 function title() { screen = 'title'; stage ??= new Stage(pipe, lookOf(s)); overlay = `<section class="title"><div class="logo"><img class="emblem" src="${import.meta.env.BASE_URL}emblem.svg" alt=""><h1><img src="${import.meta.env.BASE_URL}title.svg" alt="Hordemaster"></h1><small>Raid. Build. Raise a horde.</small></div><div class="col"><button class="btn big gold" data-act="${started ? 'continue' : 'new'}">${started ? 'Continue' : 'Start raid'}</button>${started ? '<button class="btn ghost" data-act="new">New game</button>' : ''}${canFull || viaHomeScreen ? `<button class="btn ghost" data-act="full">${icon('full')}Full screen</button>` : ''}<button class="btn ghost" data-act="lang" data-arg="${lang === 'tr' ? 'en' : 'tr'}">${lang === 'tr' ? 'English' : 'Türkçe'}</button></div></section>`; sound.playMusic('base'); draw(); }
-function home() { raid?.dispose(); raid = null; convoy?.dispose(); convoy = null; input.active = false; input.unlock(); overlay = ''; screen = 'base'; stage?.dispose(); stage = null; base ??= new BaseScene(s, pipe); open = ''; paused = false; sound.playMusic('base'); save(); draw(); }
+function home() { raid?.dispose(); raid = null; convoy?.dispose(); convoy = null; input.active = false; input.unlock(); overlay = ''; screen = 'base'; lastRaid = null; stage?.dispose(); stage = null; base ??= new BaseScene(s, pipe); open = ''; paused = false; sound.playMusic('base'); save(); draw(); }
+/** The last raid, while its report is up: its loot can be doubled once. */
+let lastRaid: { r: RaidResult; o: RaidOutcome } | null = null, /** Raids since the page was opened. */ raids = 0, watching = false;
+const day = () => dayOf(Date.now());
+/** Runs an advertisement with the game quiet behind it. True when it was watched to the end. */
+async function watch(): Promise<boolean> { if (watching) return false; watching = true; sound.volumes(0, 0); try { return await ads.show(); } catch { return false; } finally { watching = false; applySettings(); } }
+/** Something for an advertisement the player chose to watch. */
+async function reward(give: () => string) { if (await watch()) { const text = give(); if (text) { say(text); sound.play('collect'); save(); } } else say('No ad right now. Try again later', true); draw(); }
+/** Between two raids, never in the first few and never soon after another one. */
+const pause4ad = () => ads.on && screen === 'report' && raids > T.economy.daily.quietRaids && performance.now() - ads.last > T.economy.daily.restSeconds * 1000;
 /** Out of the gate and into the ship. A drill and a defence stay at home, so they start at once. */
 /** Every raid finds its base laid out anew. */
 const newMap = () => 1 + Math.floor(Math.random() * 1e9);
@@ -106,8 +117,9 @@ function land(spec: RaidSpec) {
   screen = 'raid'; overlay = ''; open = ''; paused = false; stage?.dispose(); stage = null; started = true; save(); raid = new Raid(spec, s, pipe, input, hud);
   raid.onRide = () => { const r = raid!.ride; overlay = ''; paused = false; input.release(); input.active = !r; if (!r) cine.hidden = true; else if (r.kind === 'arrive') bars(spec.name, spec.faction); else bars('Heading home', spec.name); draw(); if (!r && !input.captured) void input.lock(); };
   if (raid.night) { const n = raid.night; n.onWave = () => { clockIn(s, n.night.day); save(); }; }
+  if (ads.on) raid.onLast = () => { const cost = T.economy.daily.reviveGold; paused = true; input.unlock(); overlay = `<section class="pause"><h1>One more life?</h1><p>You get up where you fell. Once in every raid.</p><div class="ways"><button class="btn big gold" data-act="adlife">${icon('play')}Watch an ad</button><button class="btn big gold${s.res.gold < cost ? ' off' : ''}" data-act="goldlife"${s.res.gold < cost ? ' data-why="Not enough gold"' : ''}>${icon('gold')}${cost}</button><button class="btn big gold" data-act="retreat">Go home</button></div></section>`; draw(); };
   raid.onRide();
-  raid.onEnd = r => { cine.hidden = true; const out = applyRaid(s, r); save(); input.active = false; input.unlock(); screen = 'report'; overlay = report(r, out, s); sound.play(out.levelAfter > out.levelBefore ? 'level' : r.win ? 'clear' : 'fail'); draw(); };
+  raid.onEnd = r => { cine.hidden = true; const out = applyRaid(s, r); raids++; lastRaid = { r, o: out }; if (!r.drill) { if (r.win && !r.match) track(s, day(), 'raids'); track(s, day(), 'kills', r.kills); track(s, day(), 'heads', r.headshots); } save(); input.active = false; input.unlock(); screen = 'report'; overlay = report(r, out, s); sound.play(out.levelAfter > out.levelBefore ? 'level' : r.win ? 'clear' : 'fail'); draw(); };
 }
 /** Somebody is fighting: the game can stop, and stops by itself when they look away. */
 const busy = () => (screen === 'raid' && !!raid && !raid.ride) || (screen === 'drive' && !!convoy);
@@ -115,6 +127,8 @@ function pause(on: boolean) { if (!busy()) return; paused = on; if (on) { input.
 if (touch) { touchControls(hud.el, input, () => pause(true)); const away = () => { if ((document.hidden || upright()) && busy() && !paused) pause(true); }; document.addEventListener('visibilitychange', away); addEventListener('resize', away); }
 input.onUnlock = () => { if (busy()) pause(true); };
 
+/** Up again after the last life. */
+function again() { if (!raid) return; raid.secondWind(); paused = false; overlay = ''; draw(); void input.lock(); }
 /** Asks before something that cannot be taken back. A window of the browser itself would leave a controller with nothing to press. */
 const ask = el('dialog', 'steps', '<h2>Start over?</h2><p>Your current base will be lost.</p><form method="dialog" class="ways"><button class="btn gold">Keep my base</button><button class="btn ghost" value="yes">Start over</button></form>'); ui.append(ask); ask.addEventListener('close', () => { if (ask.returnValue === 'yes') fresh(); ask.returnValue = ''; });
 const fresh = () => { s = newGame(Date.now()); base = null; applySettings(); attack(baseSpec(NPC_BASES[0], false, newMap())); };
@@ -123,8 +137,8 @@ const steps = el('dialog', 'steps', '<h2>Full screen on iPhone</h2><p>Safari and
 /* ---------- actions ---------- */
 const at = (id: string) => s.buildings.find(b => b.id === +id)!;
 const done = (error: string | null | undefined, ok = '', sfx: 'ok' | 'build' = 'ok') => { if (error) { say(error, true); sound.play('no'); } else { if (ok) say(ok); sound.play(sfx); save(); } };
-function take(b: Building) { const n = collect(s, b, Date.now()); if (n) { sound.play('collect'); say(`+${short(n)} ${BUILDING_INFO[b.type].makes}`); base!.celebrate(b); save(); } else done(stored(b, Date.now()) < 1 ? 'Nothing to collect yet' : 'Storage is full'); }
-function begin(error: string | null, label: string) { done(error, error ? '' : `${label} started`); }
+function take(b: Building) { const n = collect(s, b, Date.now()); if (n) { track(s, day(), 'collects'); sound.play('collect'); say(`+${short(n)} ${BUILDING_INFO[b.type].makes}`); base!.celebrate(b); save(); } else done(stored(b, Date.now()) < 1 ? 'Nothing to collect yet' : 'Storage is full'); }
+function begin(error: string | null, label: string) { if (!error) track(s, day(), 'jobs'); done(error, error ? '' : `${label} started`); }
 /** Without a mouse to hover with, a building starts in the middle of the view. */
 
 function drop() { const g = base!.ghostSpot; if (!g) return; const error = g.id >= 0 ? move(s, g.id, g.q, g.r, g.rot) : construct(s, g.type, g.q, g.r, g.rot, Date.now()); done(error, g.id >= 0 ? 'Moved' : `${BUILDING_INFO[g.type].name} built`, 'build'); if (!error) { base!.stopPlacing(); const n = s.buildings.find(x => x.q === g.q && x.r === g.r); if (n) { chosen = n.id; base!.celebrate(n); } } }
@@ -134,7 +148,11 @@ async function share() {
   try { if (touch && navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); say('Copied. Paste it anywhere'); } } catch (e) { if ((e as Error).name !== 'AbortError') say('Could not share from here', true); }
 }
 const ACT: Record<string, (arg: string) => void> = {
-  new: () => { if (started) ask.showModal(); else fresh(); }, continue: home, home,
+  new: () => { if (started) ask.showModal(); else fresh(); }, continue: home, home: () => { if (pause4ad()) void watch().then(home); else home(); },
+  checkin: () => { const got = checkIn(s, day()); if (got) { say(got.part ? `+${got.gold} gold and a rare piece of armor` : `+${got.gold} gold`); sound.play('level'); save(); } }, mission: a => { const n = claimMission(s, day(), +a); if (n) { say(`+${n} gold`); sound.play('collect'); save(); } },
+  adgold: () => void reward(() => { const n = adGold(s, day()); return n ? `+${n} gold` : ''; }), adtime: a => void reward(() => { const ok = adTime(s, day(), a as JobKind); finishJobs(); return ok ? `${T.economy.daily.adMinutes} minutes saved` : ''; }),
+  double: () => void reward(() => { if (!lastRaid || screen !== 'report') return ''; for (const k of RES) s.res[k] += lastRaid.r.loot[k] ?? 0; const loot = { ...lastRaid.r.loot }; for (const k of RES) if (loot[k]) loot[k]! *= 2; overlay = report({ ...lastRaid.r, loot }, lastRaid.o, s, true); lastRaid = null; return 'Loot doubled'; }),
+  adlife: () => void watch().then(ok => { if (ok) again(); else say('No ad right now. Try again later', true); }), goldlife: () => { if (s.res.gold < T.economy.daily.reviveGold) return; s.res.gold -= T.economy.daily.reviveGold; save(); again(); },
   open: a => { base?.stopPlacing(); chosen = null; open = a; atlas?.open(); view.pick = view.item = view.tab = ''; view.look = 0; }, wide: () => { atlas?.swap(); }, item: a => { view.item = a; }, tab: a => { view.tab = a; view.item = ''; }, visit: a => { const b = at(a); open = ''; chosen = b.id; base!.look(b); }, close: () => { open = ''; }, deselect: () => { chosen = null; },
   collect: a => take(at(a)), upgrade: a => begin(startUpgrade(s, at(a), Date.now()), 'Upgrade'), move: a => { const b = at(a); chosen = null; base!.place(b.type, b.level, b.id, b.rot); base!.settle(); }, place: a => { open = ''; chosen = null; base!.place(a as BuildingType, 1); base!.settle(); }, drop, rotate: () => base!.rotateGhost(1), unplace: () => base!.stopPlacing(),
   'guard+': a => { const [i, r] = a.split(':'), b = at(i), had = defence(s); done(setGuards(s, b, r as GuardRole, (b.guards[r as GuardRole] ?? 0) + 1)); if (!had && defence(s)) say('Guard posted. Add more, or start a drill from here'); }, 'guard-': a => { const [i, r] = a.split(':'), b = at(i); done(setGuards(s, b, r as GuardRole, (b.guards[r as GuardRole] ?? 0) - 1)); },

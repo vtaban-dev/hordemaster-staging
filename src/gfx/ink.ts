@@ -13,7 +13,7 @@ const shared = { uInk: { value: null as THREE.Texture | null }, uRelief: { value
 
 export interface InkUniforms {
   uFlash: { value: THREE.Color }; uFlashAmount: { value: number };
-  uFreeze: { value: number }; uBurn: { value: number }; uScale: { value: number }; /** Painted danger red, for when the rest of the world loses its colour. */ uThreat: { value: number };
+  uFreeze: { value: number }; uBurn: { value: number }; uScale: { value: number }; /** Painted danger red, for when the rest of the world loses its colour. */ uThreat: { value: number }; /** For peaks on the horizon: how far they seem to the fog, 1 for as far as they are. */ uReach: { value: number };
 }
 export interface InkMaterial extends THREE.MeshToonMaterial { fx: InkUniforms }
 
@@ -22,19 +22,22 @@ export function inkMaterial(world: boolean, scale = world ? 0.11 : 0.9, /** What
   tex ??= inkTexture(); ramp ??= toonRamp();
   shared.uInk.value = tex; shared.uRelief.value ??= reliefTexture();
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }) as InkMaterial;
-  m.fx = { uFlash: { value: new THREE.Color('#fff') }, uFlashAmount: { value: 0 }, uFreeze: { value: 0 }, uBurn: { value: 0 }, uScale: { value: scale }, uThreat: { value: 0 } };
+  m.fx = { uFlash: { value: new THREE.Color('#fff') }, uFlashAmount: { value: 0 }, uFreeze: { value: 0 }, uBurn: { value: 0 }, uScale: { value: scale }, uThreat: { value: 0 }, uReach: { value: 1 } };
   m.defines = { ...m.defines, RELIEF: world ? '1.0' : '1.25', ...(world ? { INK_WORLD: 1 } : {}), ...(touch ? { ONE_SIDE: 1 } : {}), ...(skin ? { PATTERN: 1 } : {}) };
   const laid = skin && { uPat: { value: patternTexture(skin.pattern) }, uPatA: { value: new THREE.Color(skin.a) }, uPatB: { value: new THREE.Color(skin.b) }, uPatSize: { value: 1 / skin.size } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, shared, m.fx, laid);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aFx; varying vec3 vFx; varying vec3 vTP; varying vec3 vTN; varying float vDist;
+        attribute vec3 aFx; uniform float uReach; varying vec3 vFx; varying vec3 vTP; varying vec3 vTN; varying float vDist;
         #ifdef PATTERN
           varying vec2 vPat; uniform float uPatSize;
         #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vFx = aFx; vDist = -mvPosition.z;
+        #ifdef HORIZON
+          vDist *= mix(1.0, uReach, smoothstep(2.0, 40.0, transformed.y)); // haze lies low: the peaks stand out of it
+        #endif
         #ifdef INK_WORLD
           vTP = (modelMatrix * vec4(transformed, 1.0)).xyz; vTN = mat3(modelMatrix) * normal;
           #ifdef PATTERN
@@ -155,7 +158,8 @@ export function inkMaterial(world: boolean, scale = world ? 0.11 : 0.9, /** What
           outgoingLight = mix(outgoingLight, uFlash * 1.6, uFlashAmount);
         }
         gInfo = vec4(normalize(vNormal) * (uThreat > 0.0 ? 0.5 : 1.0 + mirror), vDist); // longer than 1 mirrors the room, shorter keeps its red near death
-        #include <opaque_fragment>`);
+        #include <opaque_fragment>
+        gl_FragColor.a = 0.0; // what is drawn over it adds up here, so the fog knows how much smoke stands in front`);
   };
   m.customProgramCacheKey = () => (world ? skin ? 'ink-laid' : 'ink-world' : 'ink-object');
   return m;

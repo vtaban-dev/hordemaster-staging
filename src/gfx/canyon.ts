@@ -91,11 +91,16 @@ export function routeOf(n: number, count: number): Place[] {
 
 /** The way to a rival's base: one place after another for as long as it takes. `finish` puts the walls of that base across the road. */
 export class Canyon {
-  readonly group = new THREE.Group(); private pool = new Map<Place | SeaPlace, THREE.Mesh[]>(); private route: (Place | SeaPlace)[]; private horizon: THREE.Mesh; private leaves: THREE.Mesh[] = []; private gate = new THREE.Group(); private end = Infinity; /** The stretch the base stands in. */ private home = Infinity; private piers: ((end: number) => void) | null = null;
+  readonly group = new THREE.Group(); private pool = new Map<Place | SeaPlace, THREE.Mesh[]>(); private route: (Place | SeaPlace)[]; private horizon: THREE.Mesh; /** How much closer than they are the peaks look to the fog. */ readonly reach: { value: number }; private leaves: THREE.Mesh[] = []; private gate = new THREE.Group(); private end = Infinity; /** The stretch the base stands in. */ private home = Infinity; private piers: ((end: number) => void) | null = null;
   constructor(private f: Faction, /** Metres of road before it repeats itself. */ length: number, n: number, /** By water: another coast, and a harbour at the end of it. */ sea = false) {
     const mat = inkMaterial(true), put = (g: THREE.BufferGeometry, to: THREE.Object3D = this.group) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; to.add(m); return m; };
     const count = Math.floor(length / PERIOD) + 1; this.route = sea ? seaRoute(n, count) : routeOf(n, count); for (const p of new Set(this.route)) { const g = sea ? seaStretch(f, p as SeaPlace) : stretch(f, p as Place); this.pool.set(p, [0, 1, 2].map(() => { const m = put(g); m.frustumCulled = false; return m; })); }
-    const k = new Kit(); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, h = 44 + (i * 37 % 30); k.tube([[-4, 46, 32], [h * 0.55, 25, 16], [h, 5, 4]], { color: f.land.hill[i % 2], at: [Math.cos(a) * 250, 0, Math.sin(a) * 250], rot: [0, -a + Math.PI / 2, 0] }, 7, false); } this.horizon = put(k.build());
+    const k = new Kit(), dice = rng(77), q = (n: number) => (dice() - 0.5) * n;
+    for (let i = 0; i < 34; i++) { // a range all around: broad feet that run into each other, crooked shoulders, a blunt top
+      const a = (i + q(0.5)) / 34 * 6.283, h = (i % 3 ? 30 : 52) + dice() * 20, w = 0.8 + dice() * 0.45, far = 250 + q(16), lean = q(7);
+      k.tube([[-4, 50 * w, 32], [h * 0.22, 38 * w, 25, q(8), 0], [h * 0.48, 25 * w, 17, lean + q(7), q(4)], [h * 0.72, 14 * w, 10, lean + q(6), q(4)], [h * 0.9, 7 * w, 5.5, lean * 1.4 + q(3), q(2)], [h, 2.6 * w, 2.2, lean * 1.6, 0]], { color: f.land.hill[i % 2], at: [Math.cos(a) * far, 0, Math.sin(a) * far], rot: [0, -a + Math.PI / 2 + q(0.4), 0] }, 7 + i % 3, false);
+    }
+    this.horizon = put(k.build()); const m = inkMaterial(true); m.defines!.HORIZON = 1; this.horizon.material = m; this.reach = m.fx.uReach;
     // the end of the road
     const w = new Kit(), gate = this.gate, both = (fn: (s: number) => void) => { fn(1); fn(-1); };
     both(s => { rampart(w, s > 0 ? [40, 0] : [-7, 0], s > 0 ? [7, 0] : [-40, 0], 9, 1); w.box(3.4, 13, 4.4, { color: f.wall, panel: 1, at: [s * 7.4, 6.5, 0] }, 0.5, 0.85); w.box(3.7, 0.9, 4.7, { color: f.paint, at: [s * 7.4, 3, 0] }, 0.2); w.box(0.5, 2.6, 0.2, { color: f.accent, glow: 1.8, at: [s * 7.4, 8, -2.25] }, 0.08); }); tower(w, 23, 14, 1.1, 2); tower(w, -21, 16, 1.25, 1);

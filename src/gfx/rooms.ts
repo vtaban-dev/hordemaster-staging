@@ -57,7 +57,7 @@ export const inkWorld = () => (worldMat ??= inkMaterial(true));
 const laidMats = new Map<string, THREE.Material>();
 /** The world material with a pattern laid on it. Paint such parts white: the pattern has its own colours. */
 const laid = (s: Skin | null) => { if (!s) return inkWorld(); const id = `${s.pattern}${s.a}${s.b}${s.size}`; let m = laidMats.get(id); if (!m) laidMats.set(id, m = inkMaterial(true, undefined, s)); return m; };
-export const lampMat = () => new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color('#ff2a1e') } }, vertexShader: 'varying float d; varying vec3 n; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); d=-mv.z; n=normalMatrix*normal; gl_Position=projectionMatrix*mv; }', fragmentShader: 'layout(location = 1) out highp vec4 gInfo; uniform vec3 c; varying float d; varying vec3 n; void main(){ gl_FragColor=vec4(c*2.6,1.); gInfo=vec4(normalize(n),d); }' });
+export const lampMat = () => new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color('#ff2a1e') } }, vertexShader: 'varying float d; varying vec3 n; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); d=-mv.z; n=normalMatrix*normal; gl_Position=projectionMatrix*mv; }', fragmentShader: 'layout(location = 1) out highp vec4 gInfo; uniform vec3 c; varying float d; varying vec3 n; void main(){ gl_FragColor=vec4(c*2.6,0.); gInfo=vec4(normalize(n),d); }' });
 
 const stashLid = () => { const k = new Kit(); k.box(0.96, 0.2, 0.64, { color: '#2fcdbb', panel: 0.6, at: [0, 0.1, 0.31] }, 0.08, [0.94, 0.8]); for (const s of [-1, 1]) k.box(0.12, 0.22, 0.68, { color: '#262c42', at: [s * 0.32, 0.1, 0.31] }, 0.03); return k.build(); };
 /** Places props, their colliders and cover points in room-local space. */

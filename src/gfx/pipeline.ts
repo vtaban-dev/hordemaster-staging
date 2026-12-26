@@ -207,7 +207,7 @@ export class Pipeline {
             col *= mix(mix(mix(vec3(0.20, 0.15, 0.36), vec3(0.62, 0.68, 0.9), uAiry), vec3(1.0), sum.a), vec3(1.0), lamp); col += sum.rgb;
           }
           col = mix(col, mix(vec3(0.012, 0.010, 0.022), col * 0.3, max(small * 0.75, uAiry)), edge * (1.0 - smoothstep(60.0, 160.0, near) * 0.6));
-          if (g.w > 0.01) { vec3 d = normalize(uCam * vec3((vUv * 2.0 - 1.0) * uTan, -1.0)); vec3 fog = uFog + vec3(1.0, 0.55, 0.25) * pow(max(0.0, dot(d, uSun)), 5.0) * 0.35 * step(100.0, uFogFar); col = mix(col, fog, smoothstep(uFogNear, uFogFar, g.w) * uFogMax); }
+          if (g.w > 0.01) { vec3 d = normalize(uCam * vec3((vUv * 2.0 - 1.0) * uTan, -1.0)); vec3 fog = uFog + vec3(1.0, 0.55, 0.25) * pow(max(0.0, dot(d, uSun)), 5.0) * 0.35 * step(100.0, uFogFar); col = mix(col, fog, smoothstep(uFogNear, uFogFar, g.w) * uFogMax * (1.0 - clamp(c.a, 0.0, 1.0))); }
           if (uDark > 0.0) { // one lamp over the boss, a little sight right around the hero, and whatever glows by itself
             vec3 at = uCam * vec3((vUv * 2.0 - 1.0) * uTan, -1.0) * g.w; float pool = g.w > 0.01 ? smoothstep(4.2, 1.4, length(at.xz - uSpot.xz)) : 0.0, own = g.w > 0.01 ? 0.3 * exp(-max(0.0, g.w - 2.5) * 0.3) : 0.0, glow = smoothstep(0.9, 2.0, max(c.r, max(c.g, c.b)));
             col *= mix(vec3(1.0), max(vec3(1.15, 1.0, 0.78) * pool, vec3(max(max(own, glow * 0.8), 0.035))), uDark);

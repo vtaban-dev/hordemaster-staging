@@ -106,7 +106,7 @@ export class Water {
           for (int i = 0; i < ${WAKES}; i++) { vec4 w = uWake[i]; float b = w.y - p.y, l = abs(mid - w.x); if (w.w <= 0.0 || b < -1.5 || b > 55.0) continue; float fade = w.w * (1.0 - b / 55.0), arm = abs(l - w.z * 0.7 - max(b, 0.0) * 0.17); trail = max(trail, fade * max(1.15 - arm / (0.35 + b * 0.035), (1.0 - smoothstep(w.z * 0.5, w.z * 1.05 + b * 0.02, l)) * (1.0 - b / 70.0))); }
           foam = max(foam, smoothstep(0.42, 0.5, trail * (0.62 + small.g * 0.75) + (0.12 - small.r) * step(0.12, trail)));
           vec3 v = normalize(cameraPosition - vP); c = mix(c, uSky, 0.62 * pow(1.0 - max(v.y, 0.0), 5.0)); c = mix(c, vec3(0.93, 0.98, 1.0), foam * 0.92);
-          gl_FragColor = vec4(c * uDay, 1.0); gInfo = vec4(normalize(vUp), vDist);
+          gl_FragColor = vec4(c * uDay, 0.0); gInfo = vec4(normalize(vUp), vDist);
         }`,
     })); this.mesh.frustumCulled = false;
   }

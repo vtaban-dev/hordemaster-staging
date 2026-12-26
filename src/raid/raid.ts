@@ -23,7 +23,7 @@ import type { Gear } from '../rules/armor';
 import { BOSSES, type AirId, type BossDef } from '../rules/bosses';
 import { armorAt, gear, lookOf, maxHealth, maxStamina, playerLevel, VIEWS, type GameState, type RaidResult, type View } from '../rules/economy';
 import { forged, itemName, POWERS, prizes, rarityColor, rollWeapon, stats, type WeaponItem } from '../rules/loot';
-import { goldShare, atHome, winGold, type RaidSpec } from '../rules/raidspec';
+import { climbOf, goldShare, atHome, winGold, type RaidSpec } from '../rules/raidspec';
 import { bite, NIGHT_BOSSES, crowd, toughness } from '../rules/night';
 import { Coach } from './coach';
 import { TeamFight } from './match';
@@ -93,7 +93,7 @@ export class Raid {
   get bite() { return this.night ? bite(this.rooms[1].wave) * this.plated : this.match ? (R.match.bite + R.match.bitePerLevel * this.level) * this.plated : 1 + this.climb * R.climb.bite; }
   /** At home it is the hand that counts: whatever the gunsmith did for the hero, he did for everybody. */ private get armed() { return Math.max(1, ...this.slots.filter(x => x).map(x => forged(x!.item))); }
   private get plated() { return 1 + T.armor.healthPerLevel * (armorAt(this.s) - 1); }
-  /** Bases further on fight harder than the tables say: how many levels past the easy ones this is. */ private get climb() { return Math.max(0, this.spec.level - R.climb.after) + (this.spec.alert ?? 0) * R.again.climb; }
+  /** Bases further on fight harder than the tables say: how many levels past the easy ones this is. */ private get climb() { return climbOf(this.spec) + (this.spec.alert ?? 0) * R.again.climb; }
   /** Somebody who has not been through all the lessons yet has one. */ coach: Coach | null = null;
   readonly boosts: BoostId[] = []; choice: { cards: Boost[]; on: number; t: number; x: number } | null = null; private offerIn = -1; private grit = false; private spikeAt = -9;
   has(id: BoostId) { return count(this.boosts, id); }

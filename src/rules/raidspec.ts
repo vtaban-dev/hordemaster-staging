@@ -32,8 +32,12 @@ export function totalLoot(spec: RaidSpec): Cost {
   return sum;
 }
 
-/** The first bases are generous with gold; further down the road it has to come from quests, the daily jobs and the market of the player's patience. Whoever is not on the road pays like the bases of the same level. */
-export const goldShare = (name: string, level: number) => { const own = NPC_BASES.findIndex(b => b.name === name), at = own < 0 ? NPC_BASES.findIndex(b => b.level >= level) : own, all = T.economy.goldRoad; return all[at < 0 ? all.length - 1 : Math.min(all.length - 1, at)]; };
+/** A value from a list along the road. Whoever is not on it counts as the first base of the same level. */
+const along = (list: number[], name: string, level: number) => { const own = NPC_BASES.findIndex(b => b.name === name), at = own < 0 ? NPC_BASES.findIndex(b => b.level >= level) : own; return list[at < 0 ? list.length - 1 : Math.min(list.length - 1, at)]; };
+/** The first bases are generous with gold; further down the road it has to come from quests, the daily jobs and the market of the player's patience. */
+export const goldShare = (name: string, level: number) => along(T.economy.goldRoad, name, level);
+/** How many levels past the easy ones a base fights. From the fifth base on it takes better guns and armor: levels alone do not carry anybody through the middle of the road. */
+export const climbOf = (s: Pick<RaidSpec, 'name' | 'level'>) => Math.max(0, s.level - T.raid.climb.after) + along(T.raid.climb.extra, s.name, s.level);
 /** Gold for winning it: more for every star, twice for a horde master. */
 export const winGold = (s: RaidSpec) => Math.round(T.economy.goldPerRaid[s.alert ?? 0] * goldShare(s.name, s.level) * (s.rival || s.defend ? 2 : 1));
 export const sumOf = (c: Cost) => Object.values(c).reduce((a, v) => a + v, 0);

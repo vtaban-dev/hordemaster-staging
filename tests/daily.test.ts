@@ -4,7 +4,7 @@ import { translator } from '../src/lang';
 import { adGold, adsLeft, adTime, checkIn, claimMission, dailyNews, MISSIONS, missionsOf, today, track } from '../src/rules/daily';
 import { NPC_BASES, QUESTS, T } from '../src/rules/data';
 import { deserialize, newGame, serialize } from '../src/rules/economy';
-import { baseSpec, goldShare, winGold } from '../src/rules/raidspec';
+import { baseSpec, climbOf, goldShare, winGold } from '../src/rules/raidspec';
 
 const D = T.economy.daily;
 describe('the daily page', () => {
@@ -28,4 +28,10 @@ describe('gold along the road', () => {
     const pay = NPC_BASES.map(b => winGold(baseSpec(b))); expect(pay[0]).toBe(T.economy.goldPerRaid[0]); expect(pay[2]).toBe(pay[0]); expect(pay[4]).toBeLessThan(pay[0] / 2); for (let i = 1; i < pay.length; i++) expect(pay[i]).toBeLessThanOrEqual(pay[i - 1]); expect(pay.at(-1)).toBeGreaterThan(0); expect(goldShare('Team Fight', 99)).toBe(T.economy.goldRoad.at(-1));
   });
   it('comes with every quest, the most of it early', () => { expect(QUESTS.every(q => q.reward.gold! > 0)).toBe(true); const small = QUESTS.filter(q => q.reward.gold! < 25); expect(small[0].reward.gold!).toBeGreaterThan(small.at(-1)!.reward.gold!); });
+});
+describe('the road', () => {
+  it('starts easy, and asks for gear before the middle of it', () => {
+    const climb = NPC_BASES.map(climbOf); expect(T.raid.climb.extra).toHaveLength(NPC_BASES.length); expect(climb.slice(0, 3)).toEqual([0, 0, 0]); for (const c of climb.slice(5)) expect(c).toBeGreaterThanOrEqual(5); expect(climb.at(-1)).toBe(Math.max(...climb));
+    expect(climbOf({ name: 'Somebody', level: NPC_BASES[7].level })).toBe(climb[7]); expect(climbOf({ name: 'Drill', level: 1 })).toBe(0);
+  });
 });

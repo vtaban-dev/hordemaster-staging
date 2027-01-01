@@ -1,7 +1,8 @@
-import { about, lastSeen, reports, tell, told, watchOver } from './tell'; // first, so it hears what goes wrong in the rest
+import { about, lastSeen, privacy, reports, tell, told, watchOver } from './tell'; // first, so it hears what goes wrong in the rest
 import './ui/style.css';
 import { keepLocal, lang, learnWords, misses, speak, tr, type Lang } from './lang';
 import { canFull, fullOnTouch, fullScreen, playFull, touch, viaHomeScreen, upright } from './mobile';
+import { inner, playing, PORTAL, sdk, store } from './portal';
 import { sound } from './audio';
 import { BaseScene } from './gfx/basescene';
 import { Departure } from './gfx/departure';
@@ -38,10 +39,11 @@ const STAGING = location.pathname.includes('-staging'), SAVE = `hordemaster-save
 const LETTERS = lang === 'tr' ? 'aığşİĞŞ' : undefined; await Promise.all([document.fonts.load('20px "Jockey One"', LETTERS), document.fonts.load('600 18px "Barlow Condensed"', LETTERS), learnWords()]); keepLocal(ui);
 const pipe = new Pipeline(canvas), input = new Input(canvas), pad = new Pad(input); usePictures(pipe);
 /** They changed the language at the base, so the page comes back there. */ const BACK = 'hordemaster-back';
-const read = () => { try { return localStorage.getItem(SAVE); } catch { return null; } };
+const read = () => { try { return store().getItem(SAVE); } catch { return null; } };
 const saved = deserialize(read()); let s = saved ?? newGame(Date.now()), started = !!saved;
-const save = () => { if (started) try { localStorage.setItem(SAVE, serialize(s)); } catch { /* private window: play on without saving */ } };
-const applySettings = () => { sound.volumes(s.settings.music, s.settings.sfx); pipe.setQuality(s.settings.quality); pad.rumbles = s.settings.rumble ?? true; };
+const save = () => { if (started) try { store().setItem(SAVE, serialize(s)); } catch { /* private window: play on without saving */ } };
+/** Their site has a sound switch of its own, and it wins. */ const muted = () => !!sdk?.game.settings.muteAudio;
+const applySettings = () => { if (muted()) sound.volumes(0, 0); else sound.volumes(s.settings.music, s.settings.sfx); pipe.setQuality(s.settings.quality); pad.rumbles = s.settings.rumble ?? true; };
 
 /* ---------- layers ---------- */
 const layer = (cls: string) => { const e = el('div', cls); ui.append(e); return e; };
@@ -87,7 +89,7 @@ function live() {
 }
 
 /* ---------- screens ---------- */
-function title() { screen = 'title'; stage ??= new Stage(pipe, lookOf(s)); overlay = `<section class="title"><div class="logo"><img class="emblem" src="${import.meta.env.BASE_URL}emblem.svg" alt=""><h1><img src="${import.meta.env.BASE_URL}title.svg" alt="Hordemaster"></h1><small>Raid. Build. Raise a horde.</small></div><div class="col"><button class="btn big gold" data-act="${started ? 'continue' : 'new'}">${started ? 'Continue' : 'Start raid'}</button>${started ? '<button class="btn ghost" data-act="new">New game</button>' : ''}${canFull || viaHomeScreen ? `<button class="btn ghost" data-act="full">${icon('full')}Full screen</button>` : ''}<button class="btn ghost" data-act="lang" data-arg="${lang === 'tr' ? 'en' : 'tr'}">${lang === 'tr' ? 'English' : 'Türkçe'}</button></div>${started || !reports.on ? '' : '<p class="fine">We count how the game is played, without names. You can turn it off in Settings.</p>'}</section>`; sound.playMusic('base'); draw(); }
+function title() { screen = 'title'; stage ??= new Stage(pipe, lookOf(s)); overlay = `<section class="title"><div class="logo"><img class="emblem" src="${import.meta.env.BASE_URL}emblem.svg" alt=""><h1><img src="${import.meta.env.BASE_URL}title.svg" alt="Hordemaster"></h1><small>Raid. Build. Raise a horde.</small></div><div class="col"><button class="btn big gold" data-act="${started ? 'continue' : 'new'}">${started ? 'Continue' : 'Start raid'}</button>${started ? '<button class="btn ghost" data-act="new">New game</button>' : ''}${canFull || viaHomeScreen ? `<button class="btn ghost" data-act="full">${icon('full')}Full screen</button>` : ''}<button class="btn ghost" data-act="lang" data-arg="${lang === 'tr' ? 'en' : 'tr'}">${lang === 'tr' ? 'English' : 'Türkçe'}</button></div>${started || !reports.on ? '' : `<p class="fine">We count how the game is played, without names. You can turn it off in Settings. <a href="${privacy()}" target="_blank" rel="noopener">Privacy</a></p>`}</section>`; sound.playMusic('base'); draw(); }
 function home() { raid?.dispose(); raid = null; convoy?.dispose(); convoy = null; input.active = false; input.unlock(); overlay = ''; screen = 'base'; lastRaid = null; stage?.dispose(); stage = null; base ??= new BaseScene(s, pipe); open = ''; paused = false; sound.playMusic('base'); save(); draw(); }
 /** The last raid, while its report is up: its loot can be doubled once. */
 let lastRaid: { r: RaidResult; o: RaidOutcome } | null = null, /** Raids since the page was opened. */ raids = 0, watching = false;
@@ -157,7 +159,7 @@ function begin(kind: JobKind, start: (now: number) => string | null, label: stri
 function drop() { const g = base!.ghostSpot; if (!g) return; const error = g.id >= 0 ? move(s, g.id, g.q, g.r, g.rot) : construct(s, g.type, g.q, g.r, g.rot, Date.now()); if (!error && g.id < 0) tell('built', { item: g.type }); done(error, g.id >= 0 ? 'Moved' : `${BUILDING_INFO[g.type].name} built`, 'build'); if (!error) { base!.stopPlacing(); const n = s.buildings.find(x => x.q === g.q && x.r === g.r); if (n) { chosen = n.id; base!.celebrate(n); } } }
 /** The night as one line to send to friends, through the phone's own sheet where there is one. */
 async function share() {
-  const n = s.night; if (!n) return; const text = tr(`Hordemaster Night Shift, ${dayName(n.day)}. ${ruleOf(n.day).name}: I got to wave ${n.wave} with ${n.kills} kills. Beat that.`), url = location.origin + location.pathname;
+  const n = s.night; if (!n) return; const text = tr(`Hordemaster Night Shift, ${dayName(n.day)}. ${ruleOf(n.day).name}: I got to wave ${n.wave} with ${n.kills} kills. Beat that.`), url = sdk ? sdk.game.inviteLink({}) : location.origin + location.pathname;
   try { if (touch && navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); say('Copied. Paste it anywhere'); } } catch (e) { if ((e as Error).name !== 'AbortError') say('Could not share from here', true); }
 }
 const ACT: Record<string, (arg: string) => void> = {
@@ -241,7 +243,7 @@ modal.addEventListener('click', e => {
 /** Another window in front, or a still screen, needs no new pictures: a few seconds later the game stops drawing and goes quiet, and carries on where it was. */
 let stirred = performance.now(), handled = stirred; for (const t of ['resize', 'pointerdown', 'pointerup', 'keydown', 'wheel']) addEventListener(t, () => { stirred = handled = performance.now(); }, { passive: true });
 if (!touch) addEventListener('blur', () => { if (busy() && !paused) pause(true); });
-function asleep(n: number) { const away = !document.hasFocus(); if (!away && !paused && screen !== 'report') stirred = n; const still = n - stirred > 3000; sound.rest(still && away); return still; }
+function asleep(n: number) { const away = PORTAL ? document.hidden : !document.hasFocus(); /* in a frame the focus is often with the page around it */ if (!away && !paused && screen !== 'report') stirred = n; const still = n - stirred > 3000; sound.rest(still && away); return still; }
 /** A phone pays for every frame in heat: 30 a second where nothing is going on, or everywhere if the player wants it cool. */
 const goal = (n: number) => !touch ? 60 : s.settings.frames === 30 || (screen !== 'raid' && screen !== 'drive' && screen !== 'leave' && n - handled > 1500 && !fingers.size) ? 30 : 60;
 let due = 0, polled = 0, loud = false;
@@ -266,7 +268,7 @@ function steered(dt: number) {
 }
 pad.onChange = on => { if (!on) steer.hide(); if (paused) pause(true); else draw(); }; pad.onLost = () => { if (busy() && !paused) pause(true); };
 function loop() {
-  requestAnimationFrame(loop); const n = performance.now(); steered(Math.min(0.05, (n - polled) / 1000)); polled = n; if (asleep(n)) { last = n; return; } const want = goal(n);
+  requestAnimationFrame(loop); playing(busy() && !paused); const n = performance.now(); steered(Math.min(0.05, (n - polled) / 1000)); polled = n; if (asleep(n)) { last = n; return; } const want = goal(n);
   if (touch) { if (n < due - 3) return; due = Math.max(due + 1000 / want, n); } else if (n - last < 10.5) return; // a 120 Hz screen would cost twice the work
   const dt = Math.min(0.05, (n - last) / 1000); pipe.watch((n - last) / 1000, want); if (busy() && !paused) smooth.add((n - last) / 1000); last = n; if (!manual) frame(dt); }
 about(() => ({ ...progress(s), input: pad.on ? 'controller' : touch ? 'touch' : 'keyboard', language: lang }));
@@ -276,5 +278,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) tell(
 if (STAGING) document.title = 'Hordemaster staging';
 /** On the test page the settings say how the picture is doing on this very device. */
 if (STAGING || import.meta.env.DEV) setInterval(() => { const at = document.querySelector('.settings'); if (at) { let p = document.querySelector<HTMLElement>('.gauge'); if (!p) { p = document.createElement('div'); p.className = 'gauge'; document.body.append(p); } p.textContent = pipe.report; } else document.querySelector('.gauge')?.remove(); }, 500);
-applySettings(); if (started && sessionStorage.getItem(BACK)) home(); else title(); sessionStorage.removeItem(BACK); loop();
+/** Somebody signed in at CrazyGames: their own save is on its way, so this one may not be written over it. The site reloads the game; this is for when it does not. */
+sdk?.user.addAuthListener(() => { started = false; setTimeout(() => (inner ? parent : window).location.reload(), 3000); }); sdk?.game.addSettingsChangeListener(applySettings);
+applySettings(); if (started && sessionStorage.getItem(BACK)) home(); else title(); sessionStorage.removeItem(BACK); loop(); sdk?.game.loadingStop();
 if (import.meta.env.DEV) Object.assign(window, { hm: { told, misses, pad, get s() { return s; }, get open() { return open; }, get screen() { return screen; }, get paused() { return paused; }, get raid() { return raid; }, get base() { return base; }, get leaving() { return leaving; }, get convoy() { return convoy; }, attack, input, pipe, hud, ACT, draw, set manual(v: boolean) { manual = v; }, step(n: number, dt = 1 / 60, each?: (i: number) => void) { for (let i = 0; i < n && raid && screen === 'raid'; i++) { each?.(i); raid.update(dt); input.endFrame(); } raid?.render(dt); } } });

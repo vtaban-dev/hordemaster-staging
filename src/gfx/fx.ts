@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INFO_OUT, shellMaterial } from './ink';
 import { SPRITE, spriteAtlas } from './textures';
+import { PORTAL } from '../portal';
 
 const MAX = 900;
 interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number; life: number; age: number; s0: number; s1: number; rot: number; spin: number; r: number; gr: number; b: number; sprite: number; add: number; flat: number; dx: number; dy: number; dz: number; len: number; follow: boolean }
@@ -63,11 +64,13 @@ export class Fx {
     this.burst(4, at, 5, v => { const L = Math.hypot(v.x, v.y, v.z); return { dir: { x: v.x / L, y: v.y / L, z: v.z / L }, len: 0.24, size: 0.02, life: 0.22, g: 12, color, glow: 2.2, sprite: 'streak', add: true }; });
     this.add({ at, vel: { x: 0, y: 0.6, z: 0 }, size: 0.08, end: 0.22, life: 0.4, sprite: 'puff', color: '#8f8a84' });
   }
+  /** CrazyGames is for twelve and up, so there every hit throws sparks. */
   blood(at: THREE.Vector3, dir: THREE.Vector3, n: number, color = '#b81222') {
+    if (PORTAL) { this.spark(at); return; }
     for (let i = 0; i < n; i++) this.add({ at, vel: { x: dir.x * 4 + (Math.random() - 0.5) * 5, y: 1.5 + Math.random() * 3, z: dir.z * 4 + (Math.random() - 0.5) * 5 }, g: 13, size: 0.05 + Math.random() * 0.1, end: 0.02, life: 0.5, sprite: 'splat', color });
     this.add({ at, size: 0.16, end: 0.34 + n * 0.02, life: 0.13, sprite: 'splat', color });
   }
-  stain(x: number, z: number, size: number, color = '#5e0d18') { this.add({ at: { x, y: 0.03 + Math.random() * 0.015, z }, size, end: size * 1.12, life: 40, sprite: 'splat', color, flat: true }); }
+  stain(x: number, z: number, size: number, color = '#5e0d18') { if (!PORTAL) this.add({ at: { x, y: 0.03 + Math.random() * 0.015, z }, size, end: size * 1.12, life: 40, sprite: 'splat', color, flat: true }); }
   explode(at: THREE.Vector3, r: number, hot = '#ff8a1f') {
     this.add({ at, size: r * 0.55, end: r * 0.9, life: 0.12, sprite: 'star', color: '#ffe27a', glow: 2.6 });
     this.add({ at, size: r * 1.6, life: 0.25, color: hot, glow: 1.4, add: true });

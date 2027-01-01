@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the test site also shows the CrazyGames build, in a folder of its own
+      - if: endsWith(github.repository, '-staging')
+        run: npx vite build --mode crazygames --outDir dist/crazygames
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

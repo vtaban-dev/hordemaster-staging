@@ -1,6 +1,7 @@
 /** What the game tells its makers, by way of PostHog in Europe: how far somebody gets, what they build, where they stop, what breaks. A random number stands for the player; no name, no cookie, no address. */
 const TO = 'https://eu.i.posthog.com/i/v0/e/', KEY = 'phc_D2FAMsosq2ncRc9Rz8qNgg9PQPrLka4G8X4GbGum3TRy'; // the key only lets events in, and every visitor can read it
 declare const __BUILD__: string;
+import { PORTAL } from './portal';
 
 const QUIET = 'hordemaster-quiet', MARK = 'hordemaster-open', WHO = 'hordemaster-player', SEEN = 'hordemaster-seen', here = typeof window !== 'undefined';
 const keep = <V>(f: () => V): V | null => { try { return f(); } catch { return null; } }; // a private window may refuse to remember
@@ -24,6 +25,7 @@ export function visitId(now: number) { const t = now.toString(16).padStart(12, '
 
 const on = here ? machine(navigator.userAgent, navigator.maxTouchPoints, screen.width, screen.height) : null;
 const who = here ? keep(() => { let id = localStorage.getItem(WHO); if (!id) localStorage.setItem(WHO, id = visitId(Date.now())); return id; }) ?? visitId(Date.now()) : '';
+/** What the privacy page needs to show them their number. */ export const privacy = () => `${import.meta.env.BASE_URL}privacy.html#${who}`;
 let card: () => Facts = () => ({}), visit = '', spoke = 0;
 /** What is true of the player right now; it goes along with everything told, and stands on their card. */
 export const about = (f: () => Facts) => { card = f; };
@@ -31,7 +33,7 @@ export const about = (f: () => Facts) => { card = f; };
 
 export function tell(event: string, facts: Record<string, unknown> = {}) {
   if (!here) return; const now = Date.now(), me = keep(card) ?? {}; if (!visit || now - spoke > 30 * 60_000) visit = visitId(now); spoke = now;
-  const properties = { ...on, ...me, ...facts, site: staging ? 'staging' : location.hostname, version: __BUILD__, $session_id: visit, $lib: 'hordemaster', $ip: null, $geoip_disable: true, $set: { ...me, $os: on!.$os, $browser: on!.$browser, $device_type: on!.$device_type } };
+  const properties = { ...on, ...me, ...facts, site: staging ? 'staging' : PORTAL ? 'crazygames' : location.hostname, version: __BUILD__, $session_id: visit, $lib: 'hordemaster', $ip: null, $geoip_disable: true, $set: { ...me, $os: on!.$os, $browser: on!.$browser, $device_type: on!.$device_type } };
   if (import.meta.env.DEV) told.push({ event, properties });
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean }; if (local || !reports.on || nav.webdriver || nav.globalPrivacyControl || nav.doNotTrack === '1') return;
   void fetch(TO, { method: 'POST', body: JSON.stringify({ api_key: KEY, event, distinct_id: who, timestamp: new Date(now).toISOString(), properties }), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => undefined); // a blocker or no network: the game goes on

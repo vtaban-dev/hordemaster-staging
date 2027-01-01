@@ -2,6 +2,7 @@ import type { Spot } from '../gfx/atlas';
 import { HUE } from '../gfx/buildings';
 import { clanIn } from '../gfx/factions';
 import { canFull, touch, viaHomeScreen } from '../mobile';
+import { PORTAL } from '../portal';
 import { ARMORS, BUILDINGS, BUILDING_INFO, clock, GUARD_ROLES, guardCapacity, levelOf, MUTANTS, mutant, NPC_BASES, RES, SKILL_IDS, SKILL_INFO, SKILLS, short, TECHS, weapon, WEAPONS, type BuildingType, type Cost, point } from '../rules/data';
 import { MAX_PART_LEVEL, markOf, PART_NAME, PART_SLOTS, partCost, partName, partScrap, partStats, partUpgrade, type ArmorPart, type Look, type PartSlot } from '../rules/armor';
 import { bagSize, betterGuns, GUN_KINDS, sameKind, canBuild, defence, gear, guardLoad, lookOf, nightLeft, partBag, partBlock, wornPart, levelOfType, maxHealth, maxStamina, missing, mutantBlock, gunBlock, shortOf, advice, playerLevel, produceBlock, questDone, questOf, questProgress, scrapValue, seconds, skillBlock, stow, yardShort, madeLevel, speedUpCost, speedUpOffer, storageCap, stored, techBlock, marketBlock, marketOf, marketOpen, NO_GOLD, type Offer, upgradeBlock, VIEWS, weaponSlots, type Building, type GameState, type JobKind, type RaidOutcome, type RaidResult, starsOf, goalsOf } from '../rules/economy';
@@ -9,7 +10,7 @@ import { MATCH, matchSpec } from '../rules/match';
 import { BOSS_EVERY, dayName, dayOf, nightGold, PRIZE_WAVE, rowAfter, ruleOf, tonight } from '../rules/night';
 import { aims, goalCount, goalGold } from '../rules/stars';
 import { adsLeft, dailyNews, lastOfWeek, loginGold, missionDone, missionsOf, today } from '../rules/daily';
-import { reports } from '../tell';
+import { privacy, reports } from '../tell';
 import { ads } from '../ads';
 import { isBossBase } from '../rules/bosses';
 import { dps, itemName, plain, power, POWERS, rarityColor, stats, type WeaponItem, gunLevel, gunUpgrade, MAX_GUN_LEVEL } from '../rules/loot';
@@ -221,7 +222,7 @@ export const settingsBody = (s: GameState) => {
   return `<div class="settings"><section><h3>Sound</h3>${bar('music', 'Music', o.music, 0, 1)}${bar('sfx', 'Effects', o.sfx, 0, 1)}</section><section><h3>Picture</h3>${choice('quality', 'Graphics', o.quality, [['high', 'High'], ['low', 'Fast']])}${touch ? choice('frames', 'Motion', String(o.frames ?? 60), [['60', 'Smooth'], ['30', 'Cool phone']]) : ''}${choice('view', 'View', o.view ?? 'behind', VIEWS.map(v => [v.id, v.name]))}</section>
   ${padded() ? `<section${touch ? '' : ' class="wide"'}><h3>Controller</h3>${bar('padSpeed', 'Stick speed', o.padSpeed ?? 1, 0.4, 2)}${flip('aimAssist', 'Aim assist', o.aimAssist ?? true)}${flip('rumble', 'Vibration', o.rumble ?? true)}</section>` : `<section${touch ? '' : ' class="wide"'}><h3>Controls</h3>${bar('sensitivity', touch ? 'Look speed' : 'Mouse speed', o.sensitivity, 0.3, 2.5)}${touch ? flip('aimAssist', 'Aim assist', o.aimAssist ?? true) + flip('autoFire', 'Auto fire', !!o.autoFire) : ''}</section>`}${full ? `<section><h3>Screen</h3>${btn('full', `${icon('full')}Full screen`)}</section>` : ''}</div>`;
 };
-const settings = (s: GameState) => sheet('Settings', 'Saved in this browser.', `<div class="prefs">${settingsBody(s)}<div class="again">${flip('reports', 'Reports', reports.on)}<p>Tells us how far you get, what you upgrade and when the game breaks. A random number stands for you. No names, no cookies.</p></div><div class="again">${choice('lang', 'Language', lang, LANGS)}${btn('lessons', 'Show the lessons again', { cls: 'ghost small' })}<p>Start over deletes your base and everything in it.</p>${btn('reset', 'Start over', { cls: 'ghost small' })}</div></div>`);
+const settings = (s: GameState) => sheet('Settings', PORTAL ? 'Saved as you play.' : 'Saved in this browser.', `<div class="prefs">${settingsBody(s)}<div class="again">${flip('reports', 'Reports', reports.on)}<p>Tells us how far you get, what you upgrade and when the game breaks. A random number stands for you. No names, no cookies.</p><a class="btn ghost small" href="${privacy()}" target="_blank" rel="noopener">Privacy</a></div><div class="again">${choice('lang', 'Language', lang, LANGS)}${btn('lessons', 'Show the lessons again', { cls: 'ghost small' })}<p>Start over deletes your base and everything in it.</p>${btn('reset', 'Start over', { cls: 'ghost small' })}</div></div>`);
 
 export function panel(id: string, s: GameState, now: number, ui: { slot: number; pick: string; part: PartSlot | ''; look: number; item: string; tab: string }) {
   switch (id) { case 'build': return buildPanel(s, ui.item); case 'loadout': return loadout(s, ui.slot, ui.part, ui.look, now); case 'workshop': return workshop(s, ui.item, ui.tab, now); case 'research': return research(s, ui.item, ui.tab, now); case 'mutants': return mutants(s, ui.item, now); case 'map': return map(s, ui.pick); case 'settings': return settings(s); case 'night': return night(s, now); case 'match': return match(s); case 'daily': return daily(s, now); default: return ''; }

@@ -1,4 +1,5 @@
 import { touch } from './mobile';
+import { PORTAL } from './portal';
 
 /** Keyboard, mouse and thumbs (ui/touch.ts). `pressed` holds the keys that went down since the last frame. */
 export class Input {
@@ -13,11 +14,12 @@ export class Input {
       // macOS sends no keyup for keys let go while Cmd is held, so Cmd drops everything
       if (e.metaKey) { this.release(); return; }
       if (/^(Key|Digit|Space|Tab|Alt|Control)/.test(e.code)) e.preventDefault(); // Ctrl + S and friends are only moves here
+      if (PORTAL && e.code.startsWith('Control')) return; // crouching with Ctrl and walking with W would close the tab; C does it there
       if (!e.repeat) { this.down.add(e.code); this.pressed.add(e.code); }
     });
     addEventListener('keyup', e => { if (this.active && e.code === 'AltLeft') e.preventDefault(); this.down.delete(e.code); });
     // Ctrl + W cannot be kept from the browser, so it has to ask before it closes a raid
-    addEventListener('beforeunload', e => { if (this.active) e.preventDefault(); });
+    if (!PORTAL) addEventListener('beforeunload', e => { if (this.active) e.preventDefault(); });
     addEventListener('blur', () => this.release()); document.addEventListener('visibilitychange', () => this.release());
     addEventListener('mousemove', e => { if (this.locked) { this.dx += e.movementX; this.dy += e.movementY; } });
     addEventListener('mousedown', e => { if (this.locked) { this.buttons.add(e.button); this.clicked.add(e.button); e.preventDefault(); } });

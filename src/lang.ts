@@ -1,7 +1,8 @@
 /** The game is written in English, and its rules compare those English words. What reaches the screen goes through here last and comes out in the language of the player. */
+import { sdk } from './portal';
 export type Lang = 'en' | 'tr';
 const KEY = 'hordemaster-lang', page = typeof document !== 'undefined';
-const chosen = (): Lang => { try { const v = localStorage.getItem(KEY); if (v === 'en' || v === 'tr') return v; } catch { /* private window */ } return navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en'; };
+const chosen = (): Lang => { try { const v = localStorage.getItem(KEY); if (v === 'en' || v === 'tr') return v; } catch { /* private window */ } return (sdk?.user.systemInfo.locale ?? navigator.language).toLowerCase().startsWith('tr') ? 'tr' : 'en'; };
 export const lang: Lang = page ? chosen() : 'en';
 export const LANGS: [Lang, string][] = [['en', 'English'], ['tr', 'Türkçe']];
 /** Numbers and dates. */ export const locale = lang === 'tr' ? 'tr-TR' : 'en-US';

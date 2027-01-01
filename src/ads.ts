@@ -1,7 +1,8 @@
+import { PORTAL } from './portal';
 import { el } from './ui/dom';
 
 /** Advertisements. The test site and a developer's machine show a stand-in; anywhere else there are none yet, and nothing in the game offers one. A portal's own player takes the place of `play` here. */
-const STAND_IN = location.pathname.includes('-staging') || ['localhost', '127.0.0.1'].includes(location.hostname);
+const STAND_IN = !PORTAL && (location.pathname.includes('-staging') || ['localhost', '127.0.0.1'].includes(location.hostname));
 export const ads = {
   on: STAND_IN,
   /** When the last one ended. The page counts as one, so nobody is met by an advertisement. */ last: performance.now(),

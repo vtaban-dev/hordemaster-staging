@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Hordemaster: Privacy</title>
+<style>
+body { margin: 0; background: #0e1220; color: #eef2fb; font: 18px/1.55 system-ui, sans-serif; } main { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
+h1 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; } h2 { font-size: 21px; margin: 28px 0 6px; color: #ffb000; } p, ul { margin: 0 0 12px; } ul { padding-left: 22px; } a { color: #45d8ff; } section + section { margin-top: 56px; border-top: 2px solid #2e3957; padding-top: 32px; } code { color: #ffb000; overflow-wrap: anywhere; }
+</style>
+</head>
+<body><main>
+<section>
+<h1>Privacy</h1>
+<p>Hordemaster has no accounts and asks for no name, e-mail or phone number. Last changed on 1 January 2027.</p>
+<h2>What we count</h2>
+<p>We want to know where players stop, what is too hard and what breaks. The game sends us:</p>
+<ul>
+<li>how far you get: raids, upgrades, quests, gold spent and when you leave</li>
+<li>your kind of device, system, browser, screen size and the game's language</li>
+<li>how smoothly the game runs, and its error messages</li>
+<li>a random number that stands for you, made in your browser</li>
+</ul>
+<p>We do not keep your IP address or location. We do not record your screen, we use no cookies, we show no advertising based on this, and we do not sell it.</p>
+<h2>Where it goes</h2>
+<p>To PostHog, a measuring service, on servers in the European Union.</p>
+<h2>What stays in your browser</h2>
+<p>Your saved game, your settings and the random number. Clearing the browser's data for this site deletes them. On CrazyGames, your progress is saved through CrazyGames, under <a href="https://www.crazygames.com/privacy-policy" rel="noopener">their privacy policy</a>.</p>
+<h2>Turning it off, and deleting it</h2>
+<p>Open Settings in the game and switch off Reports. Nothing more is sent after that. To have what was sent deleted, write to us with your number<span class="id" hidden>: <code></code></span>.</p>
+<h2>Contact</h2>
+<p><a href="https://github.com/vtaban-dev/hordemaster/issues" rel="noopener">Write to us on GitHub</a>. Messages there are public.</p>
+</section>
+<section lang="tr">
+<h1>Gizlilik</h1>
+<p>Hordemaster'da üyelik yok. Oyun adını, e-postanı ya da telefonunu sormaz. Son değişiklik: 1 Ocak 2027.</p>
+<h2>Neyi ölçüyoruz</h2>
+<p>Oyuncuların nerede bıraktığını, neyin fazla zor olduğunu ve neyin bozulduğunu bilmek istiyoruz. Oyun bize şunları gönderir:</p>
+<ul>
+<li>ne kadar ilerlediğin: baskınlar, yükseltmeler, görevler, harcanan altın ve oyundan çıktığın an</li>
+<li>cihazının türü, işletim sistemi, tarayıcı, ekran boyutu ve oyunun dili</li>
+<li>oyunun ne kadar akıcı çalıştığı ve hata mesajları</li>
+<li>tarayıcında üretilen ve seni temsil eden rastgele bir numara</li>
+</ul>
+<p>IP adresini ve konumunu saklamayız. Ekranını kaydetmeyiz, çerez kullanmayız, bu bilgilere göre reklam göstermeyiz ve bunları satmayız.</p>
+<h2>Nereye gidiyor</h2>
+<p>PostHog adlı ölçüm hizmetinin Avrupa Birliği'ndeki sunucularına.</p>
+<h2>Tarayıcında kalanlar</h2>
+<p>Kayıtlı oyunun, ayarların ve rastgele numaran. Tarayıcıda bu sitenin verilerini silersen bunlar da silinir. CrazyGames'te ilerlemen CrazyGames üzerinden, <a href="https://www.crazygames.com/privacy-policy" rel="noopener">onların gizlilik politikasına</a> göre kaydedilir.</p>
+<h2>Kapatma ve sildirme</h2>
+<p>Oyunda Ayarlar'ı açıp Bildirim'i kapat. Ondan sonra hiçbir şey gönderilmez. Gönderilenleri sildirmek için bize numaranla yaz<span class="id" hidden>: <code></code></span>.</p>
+<h2>İletişim</h2>
+<p><a href="https://github.com/vtaban-dev/hordemaster/issues" rel="noopener">GitHub'dan bize yaz</a>. Oradaki mesajlar herkese açıktır.</p>
+</section>
+</main>
+<script>
+const id = location.hash.slice(1); // comes from the game and is never sent anywhere
+if (/^[0-9a-f-]{36}$/.test(id)) for (const e of document.querySelectorAll('.id')) { e.querySelector('code').textContent = id; e.hidden = false; }
+</script>
+</body></html>
